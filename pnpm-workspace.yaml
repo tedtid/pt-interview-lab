@@ -4,3 +4,4 @@ allowBuilds:
   esbuild: false
   prisma: true
   "@prisma/engines": true
+  protobufjs: false

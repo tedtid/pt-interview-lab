@@ -1,0 +1,25 @@
+[
+  { "id": "generative-ai-llm", "name": "생성형 AI / LLM", "tier": "S", "relatedKeywords": ["프롬프트", "RAG", "할루시네이션"], "socialIssues": ["업무 자동화", "일자리 변화", "저작권"] },
+  { "id": "ai-agent", "name": "AI 에이전트", "tier": "S", "relatedKeywords": ["툴 호출", "MCP", "멀티 에이전트", "에이전틱 이코노미"], "socialIssues": ["업무 대행", "책임 소재", "권한 오남용"] },
+  { "id": "on-device-ai", "name": "온디바이스 AI / sLLM", "tier": "S", "relatedKeywords": ["엣지 컴퓨팅", "NPU", "경량화"], "socialIssues": ["개인정보 보호", "통신 비용", "전력"] },
+  { "id": "aiot", "name": "AIoT", "tier": "S", "relatedKeywords": ["스마트시티", "스마트홈", "센서 데이터"], "socialIssues": ["돌봄", "안전", "이상 감지"] },
+  { "id": "deepfake", "name": "딥페이크", "tier": "S", "relatedKeywords": ["생성형 AI", "워터마크", "탐지 AI"], "socialIssues": ["보이스피싱", "선거", "디지털 성범죄"] },
+  { "id": "ai-ethics-governance", "name": "AI 윤리 / 거버넌스", "tier": "S", "relatedKeywords": ["AI 기본법", "편향", "설명 가능성"], "socialIssues": ["책임", "규제", "신뢰"] },
+
+  { "id": "physical-ai", "name": "피지컬 AI / 로봇", "tier": "A", "relatedKeywords": ["휴머노이드", "디지털 트윈", "자율주행"], "socialIssues": ["제조 인력 부족", "고령화", "안전"] },
+  { "id": "cloud-security-zero-trust", "name": "클라우드 보안 / 제로 트러스트", "tier": "A", "relatedKeywords": ["클라우드", "인증", "데이터 유출"], "socialIssues": ["개인정보 유출", "해킹"] },
+  { "id": "ai-agent-security", "name": "AI 에이전트 보안", "tier": "A", "relatedKeywords": ["권한 관리", "프롬프트 인젝션"], "socialIssues": ["에이전트 오남용", "기업 보안 사고"] },
+  { "id": "ai-healthcare-care", "name": "AI 헬스케어 / 돌봄", "tier": "A", "relatedKeywords": ["AIoT", "웨어러블", "온디바이스"], "socialIssues": ["고령화", "독거노인", "의료 접근성"] },
+  { "id": "ai-semiconductor-datacenter", "name": "AI 반도체 / 데이터센터", "tier": "A", "relatedKeywords": ["HBM", "NPU", "전력"], "socialIssues": ["전력 부족", "탄소 배출"] },
+  { "id": "bigdata-privacy", "name": "빅데이터 / 개인정보", "tier": "A", "relatedKeywords": ["가명정보", "마이데이터"], "socialIssues": ["프라이버시와 데이터 활용의 균형"] },
+  { "id": "ai-coding-assistant", "name": "AI 코딩 어시스턴트", "tier": "A", "relatedKeywords": ["바이브 코딩", "개발 생산성"], "socialIssues": ["개발자 역할 변화", "코드 품질"] },
+
+  { "id": "autonomous-driving", "name": "자율주행", "tier": "B", "relatedKeywords": ["센서 융합", "V2X"], "socialIssues": ["책임 소재", "안전"] },
+  { "id": "edutech", "name": "에듀테크", "tier": "B", "relatedKeywords": ["AI 튜터", "개인화 학습"], "socialIssues": ["교육 격차"] },
+  { "id": "fintech", "name": "핀테크", "tier": "B", "relatedKeywords": ["이상 거래 탐지", "마이데이터"], "socialIssues": ["금융 소외"] },
+  { "id": "spatial-computing-xr", "name": "공간컴퓨팅 / XR", "tier": "B", "relatedKeywords": ["AR", "VR", "메타버스"], "socialIssues": ["디지털 피로", "개인정보"] },
+  { "id": "sovereign-ai", "name": "소버린 AI", "tier": "B", "relatedKeywords": ["국산 LLM", "데이터 주권"], "socialIssues": ["국가 AI 경쟁력"] },
+  { "id": "network-6g", "name": "6G / 통신", "tier": "B", "relatedKeywords": ["AI 네이티브 네트워크", "저지연"], "socialIssues": ["디지털 인프라 격차"] },
+  { "id": "quantum-computing", "name": "양자 컴퓨팅", "tier": "B", "relatedKeywords": ["양자 내성 암호"], "socialIssues": ["암호 보안 위협"] },
+  { "id": "digital-divide", "name": "디지털 격차", "tier": "B", "relatedKeywords": ["키오스크", "접근성"], "socialIssues": ["노인 소외"] }
+]
