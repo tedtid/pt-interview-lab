@@ -61,15 +61,12 @@ export function PtAnswer() {
       </div>
 
       {/* PC: 좌 = 읽을 것, 우 = 쓸 것 */}
-      <main className="mx-auto hidden w-full max-w-7xl flex-1 grid-cols-2 items-start gap-6 px-6 py-6 lg:grid">
-        <div className="flex flex-col gap-4">
+      <main className="mx-auto hidden w-full max-w-7xl flex-1 grid-cols-2 items-start gap-12 px-6 py-8 lg:grid">
+        <div className="flex flex-col gap-8">
           <PassageArticle />
           <QuestionSheet />
         </div>
-        <section
-          aria-label="발표 내용 작성"
-          className="sticky top-24 flex flex-col gap-4 rounded-xl border border-border bg-card p-6"
-        >
+        <section aria-label="발표 내용 작성" className="sticky top-24 flex flex-col gap-4">
           <AnswerField id="answer-d" value={answer} onChange={setAnswer} rows={16} />
           <ActionBar disabled={empty} />
         </section>
@@ -80,7 +77,7 @@ export function PtAnswer() {
 
 function PassageArticle() {
   return (
-    <article className="flex flex-col gap-3 rounded-xl border border-border bg-card p-5 lg:p-7">
+    <article className="flex flex-col gap-3">
       <span className="type-micro text-muted-foreground">연습용으로 생성된 가상 지문</span>
       <h2 className="type-title text-balance">{passage.title}</h2>
       <div className="flex max-w-prose flex-col gap-3">
@@ -98,7 +95,7 @@ function QuestionSheet() {
   return (
     <section
       aria-labelledby="sheet-title"
-      className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5 lg:p-7"
+      className="flex flex-col gap-4 rounded-xl bg-muted p-5 lg:p-6"
     >
       <h2 id="sheet-title" className="type-heading">
         문제지
@@ -111,7 +108,7 @@ function QuestionSheet() {
       <div className="flex flex-wrap items-center gap-2">
         <span className="type-caption font-semibold text-muted-foreground">제시 키워드</span>
         {passage.keywords.map((k) => (
-          <span key={k} className="rounded-full bg-brand-soft px-3 py-1 type-caption font-medium text-primary">
+          <span key={k} className="rounded-full bg-card px-3 py-1 type-caption font-medium text-primary">
             {k}
           </span>
         ))}
