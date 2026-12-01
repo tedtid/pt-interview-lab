@@ -51,3 +51,6 @@ CLAUDE.local.md
 
 # 로컬 전용 Claude 스킬
 /.claude/skills/
+
+.vercel
+.env*
