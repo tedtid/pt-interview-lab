@@ -1,6 +1,6 @@
 "use client";
 
-import { Lightbulb } from "lucide-react";
+import { Lightbulb, MessageSquareQuote } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { FormMessage } from "@/components/form-field";
 import { AssistPanel, useAssist } from "@/components/practice/assist-panel";
@@ -14,7 +14,7 @@ import { saveDraft, submitAnswer } from "../actions";
 import { MAX_ANSWER_LENGTH } from "../schemas";
 import { PassageArticle, QuestionSheet } from "./passage-parts";
 
-/** F-PT-03 지문·문제지, F-PT-04 답변 작성(자동 저장, 실전 20분), F-PT-07 힌트 */
+/** F-PT-03 지문·문제지, F-PT-04 답변 작성(자동 저장, 실전 20분), F-PT-07 힌트, F-PT-08 추천 답변 */
 export function AnswerScreen({
   sessionId,
   passage,
@@ -22,6 +22,7 @@ export function AnswerScreen({
   deadline,
   initialDraft,
   storedHint,
+  storedRecommend,
 }: {
   sessionId: string;
   passage: PassageView;
@@ -29,6 +30,7 @@ export function AnswerScreen({
   deadline: string | null;
   initialDraft: string;
   storedHint?: string;
+  storedRecommend?: string;
 }) {
   const [answer, setAnswer] = useState(initialDraft);
   const [saveState, setSaveState] = useState<"saved" | "saving" | "error">("saved");
@@ -102,14 +104,18 @@ export function AnswerScreen({
       )}
       <FormMessage message={error} />
       <div className="flex gap-2">
-        <Button variant="outline" disabled={pending} onClick={() => assist.request("HINT", null, answer, storedHint)}>
+        <Button variant="outline" size="chip" disabled={pending} onClick={() => assist.request("HINT", null, answer, storedHint)}>
           <Lightbulb aria-hidden="true" />
           힌트
         </Button>
-        <Button className="flex-1" disabled={pending || empty} onClick={() => submit(false)}>
-          {pending ? "평가하는 중이에요" : "제출하고 평가받기"}
+        <Button variant="outline" size="chip" disabled={pending} onClick={() => assist.request("RECOMMEND", null, answer, storedRecommend)}>
+          <MessageSquareQuote aria-hidden="true" />
+          추천 답변
         </Button>
       </div>
+      <Button disabled={pending || empty} onClick={() => submit(false)}>
+        {pending ? "평가하는 중이에요" : "제출하고 평가받기"}
+      </Button>
       {empty && !pending && <p className="type-micro text-muted-foreground">발표 내용을 입력하면 제출할 수 있어요.</p>}
     </div>
   );
@@ -163,7 +169,7 @@ export function AnswerScreen({
         </section>
       </main>
 
-      <AssistPanel state={assist} onRetry={() => assist.request("HINT", null, answer)} />
+      <AssistPanel state={assist} onRetry={() => assist.open && assist.request(assist.open.kind, null, answer)} />
     </div>
   );
 }
