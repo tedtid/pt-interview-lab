@@ -1,7 +1,5 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
+// 도메인 모델: project_ai/MVP_설계.md 2장 기준
+// 테이블·컬럼 이름은 DB에서 snake_case로 매핑
 
 generator client {
   provider = "prisma-client"
@@ -10,4 +8,349 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+// ───────────────────────── 열거형 ─────────────────────────
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum Tier {
+  S
+  A
+  B
+}
+
+/// 지문 공개 범위: PRIVATE(만든 사람만) → SHARED(검수 후 공개) → HIDDEN(숨김)
+enum PassageVisibility {
+  PRIVATE
+  SHARED
+  HIDDEN
+}
+
+enum PassageSource {
+  SCRIPT // 운영자 일괄 생성 (content/ JSON)
+  USER // 사용자가 [새 지문 생성]
+}
+
+enum PracticeType {
+  PT
+  ESSAY
+}
+
+enum PracticeMode {
+  REAL // 실전 모드 (타이머)
+  PRACTICE // 연습 모드
+}
+
+/// 연습 세션 상태 (MVP_설계 2.3)
+enum PracticeStatus {
+  CREATED // 지문 선택 전
+  ANSWERING // 답변 작성 중
+  EVALUATED // PT 평가 완료
+  FOLLOW_UP // 꼬리 질문·면접 대화 중
+  COMPLETED // 종합 피드백 완료
+  ABANDONED // 중간에 나감 (24시간 경과)
+}
+
+enum TurnRole {
+  INTERVIEWER
+  USER
+}
+
+enum AssistKind {
+  HINT
+  RECOMMEND
+}
+
+enum EvaluationKind {
+  PT_ANSWER // PT 답변 평가 (F-PT-05)
+  SUMMARY // 세션 종합 피드백 (F-PT-09, F-ES-05)
+}
+
+enum LlmCallType {
+  PASSAGE_GENERATE
+  PT_EVALUATE
+  PT_FOLLOW_UP
+  ESSAY_QUESTION
+  HINT
+  RECOMMEND
+  SUMMARY
+}
+
+// ───────────────────────── 계정 (F-ACC) ─────────────────────────
+
+/// 사용자: 닉네임 + 비밀번호로 가입
+model User {
+  id           String     @id @default(cuid())
+  nickname     String     @unique
+  passwordHash String     @map("password_hash")
+  role         Role       @default(USER)
+  status       UserStatus @default(ACTIVE)
+  /// 약관·처리방침·외부 AI 전송 동의 시각 (F-ACC-01)
+  consentedAt  DateTime   @map("consented_at")
+  createdAt    DateTime   @default(now()) @map("created_at")
+  lastLoginAt  DateTime?  @map("last_login_at")
+
+  authSessions     AuthSession[]
+  keywordNotes     KeywordNote[]
+  essays           Essay[]
+  ownedPassages    Passage[]
+  practiceSessions PracticeSession[]
+  usageLogs        UsageLog[]
+
+  @@map("users")
+}
+
+/// 로그인 세션 (연습 세션과 다름). id는 쿠키 토큰의 해시
+model AuthSession {
+  id        String   @id
+  userId    String   @map("user_id")
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("auth_sessions")
+}
+
+// ───────────────────────── 키워드 학습 (F-KW) ─────────────────────────
+
+/// 키워드: id는 content/keywords.json의 slug (예: "on-device-ai")
+model Keyword {
+  id              String   @id
+  name            String
+  tier            Tier
+  relatedKeywords String[] @map("related_keywords")
+  socialIssues    String[] @map("social_issues")
+  sortOrder       Int      @default(0) @map("sort_order")
+
+  card     KeywordCard?
+  notes    KeywordNote[]
+  passages PassageKeyword[]
+
+  @@map("keywords")
+}
+
+/// 키워드 카드 (A4 정리). 검수된 것만 공개 (F-KW-02)
+model KeywordCard {
+  id        String   @id @default(cuid())
+  keywordId String   @unique @map("keyword_id")
+  /// { concept, uses, pros, risks, mitigations, ... } — features/keywords 스키마로 검증
+  content   Json
+  reviewed  Boolean  @default(false)
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  keyword Keyword @relation(fields: [keywordId], references: [id], onDelete: Cascade)
+
+  @@map("keyword_cards")
+}
+
+/// 학습 메모 + 학습 체크 (개인)
+model KeywordNote {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  keywordId String   @map("keyword_id")
+  memo      String   @default("")
+  studied   Boolean  @default(false)
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  keyword Keyword @relation(fields: [keywordId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, keywordId])
+  @@map("keyword_notes")
+}
+
+// ───────────────────────── 콘텐츠 (F-CNT) ─────────────────────────
+
+/// 지문: 기사형 지문 + 문제지
+model Passage {
+  id            String            @id @default(cuid())
+  title         String
+  body          String
+  /// 문제지: { conditions: string[3], keywords: string[] }
+  questionSheet Json              @map("question_sheet")
+  source        PassageSource
+  visibility    PassageVisibility
+  /// 개인 지문의 주인 (공유 지문은 null)
+  ownerId       String?           @map("owner_id")
+  reviewed      Boolean           @default(false)
+  promptVersion String?           @map("prompt_version")
+  createdAt     DateTime          @default(now()) @map("created_at")
+
+  owner    User?             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  keywords PassageKeyword[]
+  sessions PracticeSession[]
+
+  @@index([visibility])
+  @@index([ownerId])
+  @@map("passages")
+}
+
+/// 지문 ↔ 키워드 (지문은 키워드 여러 개를 엮음)
+model PassageKeyword {
+  passageId String @map("passage_id")
+  keywordId String @map("keyword_id")
+
+  passage Passage @relation(fields: [passageId], references: [id], onDelete: Cascade)
+  keyword Keyword @relation(fields: [keywordId], references: [id], onDelete: Cascade)
+
+  @@id([passageId, keywordId])
+  @@index([keywordId])
+  @@map("passage_keywords")
+}
+
+/// 에세이 (개인)
+model Essay {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  question  String
+  answer    String
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user     User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessions PracticeSession[]
+
+  @@index([userId])
+  @@map("essays")
+}
+
+// ───────────────────────── 연습 (F-PT, F-ES, F-HIS) ─────────────────────────
+
+/// 연습 세션: 문제 + 내 답변 + 대화 + 평가의 한 세트
+model PracticeSession {
+  id     String         @id @default(cuid())
+  userId String         @map("user_id")
+  type   PracticeType
+  mode   PracticeMode
+  status PracticeStatus @default(CREATED)
+
+  /// PT: 선택한 지문
+  passageId           String?  @map("passage_id")
+  /// PT: 제시된 후보 지문 2개 (F-PT-02)
+  candidatePassageIds String[] @map("candidate_passage_ids")
+
+  /// 에세이: 원본 에세이 (수정·삭제되어도 기록은 남도록 스냅샷 보관)
+  essayId       String? @map("essay_id")
+  /// { question, answer } — 세션 시작 시점의 에세이 (F-HIS-02)
+  essaySnapshot Json?   @map("essay_snapshot")
+
+  /// 작성 중 답변 자동 임시 저장 (F-PT-04)
+  draftAnswer String? @map("draft_answer")
+
+  /// 실전 모드 마감 시각 (서버 기준 타이머)
+  choiceDeadline DateTime? @map("choice_deadline")
+  answerDeadline DateTime? @map("answer_deadline")
+
+  totalScore    Int?    @map("total_score")
+  usedHint      Boolean @default(false) @map("used_hint")
+  usedRecommend Boolean @default(false) @map("used_recommend")
+
+  startedAt DateTime  @default(now()) @map("started_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  endedAt   DateTime? @map("ended_at")
+
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  passage     Passage?     @relation(fields: [passageId], references: [id], onDelete: Cascade)
+  essay       Essay?       @relation(fields: [essayId], references: [id], onDelete: SetNull)
+  turns       Turn[]
+  assists     Assist[]
+  evaluations Evaluation[]
+
+  @@index([userId, startedAt])
+  @@index([userId, status])
+  @@map("practice_sessions")
+}
+
+/// 턴: 면접관 질문 또는 내 답변 하나
+model Turn {
+  id            String   @id @default(cuid())
+  sessionId     String   @map("session_id")
+  order         Int
+  role          TurnRole
+  content       String
+  /// 면접관 턴: 직전 답변에 대한 짧은 피드백
+  feedback      Json?
+  /// PT: 꼬리 질문 단계 (CONCEPT/CASE/IMPLEMENT/WEAKNESS/EXPERIENCE)
+  /// 에세이: 질문 출처 (ESSAY/BANK/COHORT)
+  stage         String?
+  promptVersion String?  @map("prompt_version")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  session PracticeSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  assists Assist[]
+
+  @@unique([sessionId, order])
+  @@map("turns")
+}
+
+/// 도움: 힌트 또는 추천 답변 (누를 때만 생성)
+model Assist {
+  id            String     @id @default(cuid())
+  sessionId     String     @map("session_id")
+  /// 어느 질문에 대한 도움인지 (null이면 PT 첫 답변 작성 단계)
+  turnId        String?    @map("turn_id")
+  kind          AssistKind
+  content       String
+  promptVersion String     @map("prompt_version")
+  createdAt     DateTime   @default(now()) @map("created_at")
+
+  session PracticeSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  turn    Turn?           @relation(fields: [turnId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@map("assists")
+}
+
+/// 평가: PT 답변 평가 또는 세션 종합 피드백
+model Evaluation {
+  id                String         @id @default(cuid())
+  sessionId         String         @map("session_id")
+  kind              EvaluationKind
+  /// PT_ANSWER: 항목별 { score, evidence, improvement } — features/pt 스키마로 검증
+  scores            Json?
+  totalScore        Int?           @map("total_score")
+  strengths         String[]
+  improvements      String[]
+  expectedQuestions String[]       @map("expected_questions")
+  /// 사실과 다른 개념 지적 (F-PT-05)
+  factIssues        String[]       @map("fact_issues")
+  summary           String
+  promptVersion     String         @map("prompt_version")
+  createdAt         DateTime       @default(now()) @map("created_at")
+
+  session PracticeSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@map("evaluations")
+}
+
+// ───────────────────────── 기반 (F-BASE) ─────────────────────────
+
+/// LLM 호출 기록: 하루 한도 계산 근거 (F-BASE-01)
+model UsageLog {
+  id           String      @id @default(cuid())
+  userId       String      @map("user_id")
+  callType     LlmCallType @map("call_type")
+  model        String
+  inputTokens  Int?        @map("input_tokens")
+  outputTokens Int?        @map("output_tokens")
+  /// 실패한 호출은 한도에서 차감하지 않음 (F-BASE-03)
+  success      Boolean
+  createdAt    DateTime    @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("usage_logs")
 }
