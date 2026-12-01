@@ -33,7 +33,9 @@ export function InterviewChat({
   onSend,
   onRetry,
   onEnd,
+  title = "꼬리 질문",
 }: {
+  title?: string;
   sessionId: string;
   turns: ChatTurn[];
   maxQuestions: number;
@@ -92,7 +94,7 @@ export function InterviewChat({
     <section aria-labelledby="chat-title" className="flex flex-col gap-4">
       <div className="flex items-baseline justify-between">
         <h2 id="chat-title" className="type-heading">
-          꼬리 질문
+          {title}
         </h2>
         <span className="type-number type-caption text-muted-foreground">
           {asked} / {maxQuestions}
