@@ -29,6 +29,7 @@ export default async function PtSessionPage({ params }: PageProps<"/pt/[id]">) {
         deadline={s.answerDeadline}
         initialDraft={s.draftAnswer}
         storedHint={s.assists.find((a) => a.kind === "HINT" && a.turnId === null)?.content}
+        storedRecommend={s.assists.find((a) => a.kind === "RECOMMEND" && a.turnId === null)?.content}
       />
     );
   }
