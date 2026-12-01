@@ -1,5 +1,6 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Mono, IBM_Plex_Sans_KR } from "next/font/google";
+import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
 // 디자인 토큰: .claude/skills/ui-guide/references/tokens.md
@@ -20,17 +21,21 @@ const plexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "PT 면접 연습실",
-  description: "IT PT 면접·에세이 면접 연습 (비공식)",
+  title: { default: "면접 리허설", template: "%s · 면접 리허설" },
+  description: "IT PT 면접·에세이 면접 연습 (SSAFY·삼성과 무관한 비공식 서비스)",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#f6f6f3",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="ko"
-      className={`${plexSansKr.variable} ${plexMono.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col">{children}</body>
+    <html lang="ko" className={`${plexSansKr.variable} ${plexMono.variable} h-full antialiased`}>
+      <body className="flex min-h-full flex-col">
+        {children}
+        <Toaster />
+      </body>
     </html>
   );
 }

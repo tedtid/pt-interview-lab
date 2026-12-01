@@ -152,6 +152,15 @@
   font-weight: 600;
 }
 
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -161,6 +170,11 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+  /* 포커스는 불투명 링으로 항상 보이게 (shadcn 기본 ring/50은 대비 2.4:1이라 부족) */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
   }
   /* 제목·버튼은 어절 단위 줄바꿈 */
   h1,
